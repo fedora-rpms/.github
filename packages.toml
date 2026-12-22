@@ -14,6 +14,10 @@ github = "bottlesdevs/Bottles"
 title = "fvs2"
 github = "fvs-lab/fvs2"
 
+[libloot]
+title = "libloot"
+github = "loot/libloot"
+
 [nvidia-prime]
 title = "nvidia-prime"
 manual = true
