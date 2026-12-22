@@ -110,6 +110,7 @@ def primary(target):
         v = pkg.find('{*}version').attrib
         evr = (v.get('epoch','0'), v['ver'], v['rel'])
         location = pkg.find('{*}location').attrib['href']
+        print(target, name, location)
         match = re.search(r'(?:^|/)(\d+)-', location)
         build = int(match[1]) if match else 0
         if name not in result or compare(evr, result[name][0]) > 0:
@@ -117,12 +118,34 @@ def primary(target):
     return result
 
 
-def builds(name):
+def resolve(name, target, evr, candidates):
+    for item in candidates:
+        if target not in item.get('chroots', [target]):
+            continue
+        bid = int(item['id'])
+        query = urlencode(dict(build_id=bid, chrootname=target))
+        result = data(HOST + '/api_3/build-chroot/built-packages?' + query)
+        for pkg in result.get('packages') or []:
+            if (pkg['name'] == name and pkg['arch'] in ('noarch', 'x86_64')
+                    and (str(pkg.get('epoch') or 0), pkg['version'], pkg['release']) == evr):
+                return bid
+    return 0
+
+
+def builds(name, repos):
     params = urlencode(dict(ownername='vertigo-red', projectname='packages',
-                            packagename=name, limit=1))
+                            packagename=name, limit=5))
     items = data(HOST + '/api_3/build/list?' + params)['items']
     if not items:
         return {}
+    for target, pkgs in repos.items():
+        if pkgs and name in pkgs and not pkgs[name][1]:
+            evr = pkgs[name][0]
+            bid = attempt(resolve, name, target, evr, items)
+            if bid:
+                pkgs[name] = evr, bid
+            else:
+                print(f'Unresolved build: {name} {target} {evr}')
     bid = int(items[0]['id'])
     rows = data(f'{HOST}/api_3/build-chroot/list?build_id={bid}')['items']
     return {r['name']: (bid, r['state']) for r in rows}
@@ -132,7 +155,7 @@ def attempt(fn, *args):
     try:
         return fn(*args)
     except Exception as exc:
-        print(f'::warning::{fn.__name__} {args} failed: {exc}')
+        print(f'::warning::{fn.__name__} {args[0]} failed: {exc}')
         return None
 
 
@@ -163,11 +186,11 @@ def cell(name, target, packages, status, latest):
     return result
 
 
-def collect(name):
+def collect(name, repos):
     cfg = PACKAGES[name]
     if cfg.get('untracked'):
         return None, None, {}
-    return attempt(spec, name), attempt(upstream, cfg), attempt(builds, name)
+    return attempt(spec, name), attempt(upstream, cfg), attempt(builds, name, repos)
 
 
 def render(rows, repos):
@@ -207,7 +230,7 @@ def render(rows, repos):
 if __name__ == '__main__':
     with ThreadPoolExecutor(max_workers=4) as pool:
         repos = dict(zip(TARGETS.values(), pool.map(lambda t: attempt(primary, t), TARGETS.values())))
-        rows = dict(zip(PACKAGES, pool.map(collect, PACKAGES)))
+        rows = dict(zip(PACKAGES, pool.map(lambda n: collect(n, repos), PACKAGES)))
     if not any(repos.values()) and 'Last check' in PROFILE.read_text():
         raise SystemExit('No matching RPM metadata. Keeping previous profile.')
     PROFILE.write_text(render(rows, repos))
