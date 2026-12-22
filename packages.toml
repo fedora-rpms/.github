@@ -1,0 +1,35 @@
+[ab-download-manager]
+title = "AB Download Manager"
+github = "amir1376/ab-download-manager"
+
+[amberol]
+title = "Amberol"
+gitlab = "World/amberol"
+
+[bottles]
+title = "Bottles"
+github = "bottlesdevs/Bottles"
+
+[fvs2]
+title = "fvs2"
+github = "fvs-lab/fvs2"
+
+[nvidia-prime]
+title = "nvidia-prime"
+manual = true
+
+[podman-desktop]
+title = "Podman Desktop"
+github = "podman-desktop/podman-desktop"
+
+[suwayomi-server]
+title = "Suwayomi Server"
+github = "Suwayomi/Suwayomi-Server"
+
+[telegram-desktop]
+title = "Telegram Desktop"
+github = "telegramdesktop/tdesktop"
+
+[vortex]
+title = "Vortex"
+untracked = true

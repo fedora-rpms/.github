@@ -1,0 +1,35 @@
+name: Package overview
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+    paths: ['packages.toml', 'overview.py', '.github/workflows/packages.yml', 'test_overview.py']
+permissions:
+  contents: write
+concurrency:
+  group: package-overview
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-rpm zstd
+          /usr/bin/python3 -m unittest -v
+      - name: Read releases and Fedora repositories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: /usr/bin/python3 overview.py
+      - name: Publish changes
+        run: |
+          git add profile/README.md
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh package overview'
+          git push origin HEAD:main
