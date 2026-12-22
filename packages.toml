@@ -36,4 +36,4 @@ github = "telegramdesktop/tdesktop"
 
 [vortex]
 title = "Vortex"
-untracked = true
+github = "Nexus-Mods/Vortex"
