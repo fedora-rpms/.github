@@ -1,3 +1,4 @@
+import base64
 import gzip
 import unittest
 from unittest.mock import patch
@@ -5,6 +6,16 @@ import overview as o
 
 
 class Overview(unittest.TestCase):
+    def test_tray_version(self):
+        cfg = o.PACKAGES['suwayomi-server-tray']
+        missing = o.HTTPError('url', 404, 'Not Found', {}, None)
+        project = b'project(suwayomi-server-tray VERSION 0.1.0 LANGUAGES CXX)'
+        file = {'content': base64.b64encode(project), 'html_url': 'cmake'}
+        with patch.object(o, 'data', side_effect=[missing, [], file]):
+            self.assertEqual(o.upstream(cfg), ('0.1.0', 'cmake'))
+        with patch.object(o, 'data', side_effect=[missing, [{'name': 'v0.2.0'}]]):
+            self.assertEqual(o.upstream(cfg)[0], '0.2.0')
+
     def test_numeric(self):
         self.assertEqual(o.version('v7.5.3'), '7.5.3')
         with self.assertRaises(ValueError):

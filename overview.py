@@ -79,6 +79,13 @@ def upstream(cfg):
                     quote(repo, safe='') + '/repository/tags?per_page=100')
         root = f'https://gitlab.gnome.org/{repo}/-/tags/'
     stable = [t['name'] for t in tags if re.fullmatch('[vV]?' + NUM, t['name'])]
+    if not stable and cfg.get('cmake_fallback') and 'github' in cfg:
+        item = data(f'{API}{repo}/contents/CMakeLists.txt')
+        content = base64.b64decode(item['content']).decode()
+        match = re.search(r'(?im)^\s*project\(\s*[^\s)]+\s+VERSION\s+(' + NUM + r')(?=[\s)])', content)
+        if not match:
+            raise ValueError(f'No CMake project version in {repo}')
+        return version(match[1]), item['html_url']
     tag = max(stable, key=lambda x: tuple(map(int, version(x).split('.'))))
     return version(tag), root + quote(tag)
 

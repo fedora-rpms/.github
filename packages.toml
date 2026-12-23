@@ -30,6 +30,11 @@ github = "podman-desktop/podman-desktop"
 title = "Suwayomi Server"
 github = "Suwayomi/Suwayomi-Server"
 
+[suwayomi-server-tray]
+title = "Suwayomi Server Tray"
+github = "vertigo-red/suwayomi-server-tray"
+cmake_fallback = true
+
 [telegram-desktop]
 title = "Telegram Desktop"
 github = "telegramdesktop/tdesktop"
