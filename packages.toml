@@ -6,6 +6,10 @@ github = "amir1376/ab-download-manager"
 title = "Amberol"
 gitlab = "World/amberol"
 
+[asusctl]
+title = "asusctl"
+github = "OpenGamingCollective/asusctl"
+
 [bottles]
 title = "Bottles"
 github = "bottlesdevs/Bottles"
