@@ -51,6 +51,10 @@ cmake_fallback = true
 title = "Telegram Desktop"
 github = "telegramdesktop/tdesktop"
 
+[v2rayn]
+title = "v2rayN"
+github = "2dust/v2rayN"
+
 [vortex]
 title = "Vortex"
 github = "Nexus-Mods/Vortex"
