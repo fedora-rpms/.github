@@ -12,6 +12,7 @@ import tomllib
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import NamedTuple
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
@@ -60,17 +61,32 @@ def spec(name):
     return version(re.findall(r'(?im)^Version:[ \t]*(\S+)', content)[0])
 
 
+class Release(NamedTuple):
+    number: str
+    url: str
+    prerelease: bool = False
+
+
+def github_release(repo):
+    releases = data(f'{API}{repo}/releases?per_page=30')
+    published = (r for r in releases if not r['draft'] and r.get('published_at'))
+    for item in sorted(published, key=lambda r: r['published_at'], reverse=True):
+        tag = item['tag_name']
+        match = re.fullmatch(
+            rf'[vV]?({NUM})(?:[-._]?(?:pre(?:view)?|alpha|beta|rc|dev|nightly|canary)(?:[.-]?\d+)*)?',
+            tag, re.I)
+        if match:
+            return Release(match[1], item['html_url'], item['prerelease'])
+
+
 def upstream(cfg):
     if cfg.get('manual'):
         return None
     if 'github' in cfg:
         repo = cfg['github']
-        try:
-            tag = data(API + repo + '/releases/latest')['tag_name']
-            return version(tag), f'https://github.com/{repo}/releases/tag/{quote(tag)}'
-        except HTTPError as exc:
-            if exc.code != 404:
-                raise
+        release = github_release(repo)
+        if release:
+            return release
         tags = data(API + repo + '/tags?per_page=100')
         root = f'https://github.com/{repo}/tree/'
     else:
@@ -85,9 +101,9 @@ def upstream(cfg):
         match = re.search(r'(?im)^\s*project\(\s*[^\s)]+\s+VERSION\s+(' + NUM + r')(?=[\s)])', content)
         if not match:
             raise ValueError(f'No CMake project version in {repo}')
-        return version(match[1]), item['html_url']
+        return Release(version(match[1]), item['html_url'])
     tag = max(stable, key=lambda x: tuple(map(int, version(x).split('.'))))
-    return version(tag), root + quote(tag)
+    return Release(version(tag), root + quote(tag))
 
 
 def compare(a, b):
@@ -217,15 +233,19 @@ def render(rows, repos):
         if cfg.get('untracked'):
             fields += ['Untracked', '—']
         else:
-            fields.append(f'[{release[0]}]({release[1]})' if release else
-                          ('Manual' if cfg.get('manual') else 'Unknown'))
-            prefix = mark(local, release[0]) if local and release else ''
+            if release:
+                label = ' `pre-release`' if release.prerelease else ''
+                fields.append(f'[{release.number}]({release.url}){label}')
+            else:
+                fields.append('Manual' if cfg.get('manual') else 'Unknown')
+            prefix = mark(local, release.number) if local and release else ''
             fields.append(f"[{prefix}{local or 'Unknown'}]({link}/blob/HEAD/{name}.spec)")
         for target in TARGETS.values():
             fields.append('—' if cfg.get('untracked') else
-                          cell(name, target, repos[target], status, release and release[0]))
+                          cell(name, target, repos[target], status, release and release.number))
         lines.append('| ' + ' | '.join(fields) + ' |')
-    lines += ['', '🟢 Matches upstream · 🟡 Behind · 🟣 Ahead · ⚪ No comparison', '',
+    lines += ['', 'Latest includes GitHub pre-releases. Colors compare numeric versions only.', '',
+              '🟢 Matches upstream · 🟡 Behind · 🟣 Ahead · ⚪ No comparison', '',
               '🔴 Failed and 🔵 Building refer to a newer attempt. The version shown remains available.',
               '', '— Missing or untracked · Unknown = check unavailable. Versions exclude RPM release numbers.', '']
     if any(v[2] is None for v in rows.values()):
