@@ -10,6 +10,10 @@ gitlab = "World/amberol"
 title = "asusctl"
 github = "OpenGamingCollective/asusctl"
 
+[ayugram-desktop]
+title = "AyuGram Desktop"
+github = "AyuGram/AyuGramDesktop"
+
 [bottles]
 title = "Bottles"
 github = "bottlesdevs/Bottles"
@@ -17,6 +21,10 @@ github = "bottlesdevs/Bottles"
 [fvs2]
 title = "fvs2"
 github = "fvs-lab/fvs2"
+
+[kontainer]
+title = "Kontainer"
+github = "DenysMb/Kontainer"
 
 [libloot]
 title = "libloot"
@@ -46,3 +54,7 @@ github = "telegramdesktop/tdesktop"
 [vortex]
 title = "Vortex"
 github = "Nexus-Mods/Vortex"
+
+[zed-editor]
+title = "Zed Editor"
+github = "zed-industries/zed"
